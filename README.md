@@ -35,5 +35,7 @@ This project is connected to [ajjon21/ncllibrarysystem](https://github.com/ajjon
 ```bash
 git add .
 git commit -m "Describe your change"
-git push
+git push -u origin main
 ```
+
+After the first push, `git push` is sufficient.
