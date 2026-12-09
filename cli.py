@@ -1,0 +1,117 @@
+"""Terminal interface for the Newcastle College Library prototype."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from library import Book, Library, Member
+
+
+def _show_book(book: Book) -> None:
+    availability = "Available" if book.available else "On loan"
+    print(f"{book.title} | {book.author} | ISBN {book.isbn} | {book.genre} | {availability}")
+
+
+def _show_books(books: list[Book]) -> None:
+    if not books:
+        print("No matching books found.")
+        return
+    for book in books:
+        _show_book(book)
+
+
+def _prompt_book(library: Library) -> str:
+    isbn = input("ISBN: ").strip()
+    library.get_availability(isbn)
+    return isbn
+
+
+def run(library: Library) -> None:
+    actions = {
+        "1": "Add a book",
+        "2": "Register a member",
+        "3": "Search books",
+        "4": "Check availability",
+        "5": "Borrow a book",
+        "6": "Return a book",
+        "7": "View most borrowed books",
+        "8": "View member details",
+        "9": "View a book waitlist",
+        "10": "Add a fine",
+        "0": "Save and exit",
+    }
+    while True:
+        print("\nNewcastle College Library")
+        for key, label in actions.items():
+            print(f"{key}. {label}")
+        choice = input("Choose an option: ").strip()
+        try:
+            if choice == "1":
+                library.add_book(
+                    Book(
+                        title=input("Title: ").strip(),
+                        author=input("Author: ").strip(),
+                        isbn=input("ISBN: ").strip(),
+                        genre=input("Genre: ").strip(),
+                    )
+                )
+                print("Book added.")
+            elif choice == "2":
+                library.add_member(
+                    Member(
+                        member_id=input("Member ID: ").strip(),
+                        name=input("Name: ").strip(),
+                        books_borrowed=[],
+                    )
+                )
+                print("Member registered.")
+            elif choice == "3":
+                field = input("Search by title, author, isbn, genre, or available: ").strip().casefold()
+                value = input("Search value: ").strip()
+                _show_books(library.search_books(field, value))
+            elif choice == "4":
+                isbn = _prompt_book(library)
+                print("Available." if library.get_availability(isbn) else "Currently on loan.")
+            elif choice == "5":
+                member_id = input("Member ID: ").strip()
+                isbn = _prompt_book(library)
+                print(library.borrow_book(member_id, isbn))
+            elif choice == "6":
+                member_id = input("Member ID: ").strip()
+                isbn = _prompt_book(library)
+                print(library.return_book(member_id, isbn))
+            elif choice == "7":
+                for rank, (book, count) in enumerate(library.most_borrowed(), start=1):
+                    print(f"{rank}. {book.title} ({book.isbn}) — {count} loan(s)")
+            elif choice == "8":
+                member = library.member_details(input("Member ID: ").strip())
+                borrowed = ", ".join(member.books_borrowed) or "None"
+                print(f"{member.name} | ID {member.member_id} | Borrowed: {borrowed} | Fines: £{member.fines:.2f}")
+            elif choice == "9":
+                for member in library.waitlist_for(_prompt_book(library)):
+                    print(f"{member.name} ({member.member_id})")
+            elif choice == "10":
+                member_id = input("Member ID: ").strip()
+                amount = float(input("Fine amount (£): ").strip())
+                library.add_fine(member_id, amount)
+                print("Fine added.")
+            elif choice == "0":
+                print("Goodbye.")
+                return
+            else:
+                print("Please choose a listed option.")
+        except (ValueError, OSError) as error:
+            print(f"Error: {error}")
+
+
+def main() -> None:
+    data_file = Path(__file__).parent / "data" / "library.json"
+    try:
+        library = Library(data_file)
+    except (ValueError, OSError) as error:
+        raise SystemExit(f"Could not start the library system: {error}") from error
+    run(library)
+
+
+if __name__ == "__main__":
+    main()

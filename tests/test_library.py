@@ -1,0 +1,68 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from library import Book, Library, Member
+
+
+class LibraryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.data_file = Path(self.temp_dir.name) / "library.json"
+        self.library = Library(self.data_file)
+        self.library.add_book(Book("The Hobbit", "J.R.R. Tolkien", "9780007525492", "Fantasy"))
+        self.library.add_book(Book("The Fellowship of the Ring", "J.R.R. Tolkien", "9780261103573", "Fantasy"))
+        self.library.add_member(Member("M001", "Alex Reader", []))
+        self.library.add_member(Member("M002", "Sam Student", []))
+        self.library.add_member(Member("M003", "Taylor Tutor", []))
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def test_search_indexes_match_each_book_field(self) -> None:
+        self.assertEqual(["9780007525492"], [book.isbn for book in self.library.search_books("title", "the hobbit")])
+        self.assertEqual(2, len(self.library.search_books("author", "J.R.R. Tolkien")))
+        self.assertEqual(["9780261103573"], [book.isbn for book in self.library.search_books("isbn", "9780261103573")])
+        self.assertEqual(2, len(self.library.search_books("genre", "fantasy")))
+        self.assertEqual(2, len(self.library.search_books("available", "yes")))
+
+    def test_waitlist_is_served_in_order_when_book_is_returned(self) -> None:
+        isbn = "9780007525492"
+        self.library.borrow_book("M001", isbn)
+        self.library.borrow_book("M002", isbn)
+        self.library.borrow_book("M003", isbn)
+
+        message = self.library.return_book("M001", isbn)
+
+        self.assertIn("Sam Student", message)
+        self.assertEqual([isbn], self.library.member_details("M002").books_borrowed)
+        self.assertEqual(["M003"], [member.member_id for member in self.library.waitlist_for(isbn)])
+        self.assertFalse(self.library.get_availability(isbn))
+
+    def test_persistence_restores_records_waitlists_and_search_indexes(self) -> None:
+        isbn = "9780007525492"
+        self.library.borrow_book("M001", isbn)
+        self.library.borrow_book("M002", isbn)
+
+        restored = Library(self.data_file)
+
+        self.assertEqual("Alex Reader", restored.member_details("M001").name)
+        self.assertEqual(["M002"], [member.member_id for member in restored.waitlist_for(isbn)])
+        self.assertEqual(["9780261103573"], [book.isbn for book in restored.search_books("title", "the fellowship of the ring")])
+
+    def test_duplicate_isbn_and_unknown_search_fields_are_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.library.add_book(Book("Different book", "An Author", "9780007525492", "Fiction"))
+        with self.assertRaises(ValueError):
+            self.library.search_books("publisher", "Example Press")
+
+    def test_borrow_analytics_count_only_actual_loans(self) -> None:
+        self.library.borrow_book("M001", "9780007525492")
+        self.library.return_book("M001", "9780007525492")
+        self.library.borrow_book("M002", "9780007525492")
+        self.library.borrow_book("M003", "9780007525492")
+        self.assertEqual([("The Hobbit", 2)], [(book.title, count) for book, count in self.library.most_borrowed()])
+
+
+if __name__ == "__main__":
+    unittest.main()
