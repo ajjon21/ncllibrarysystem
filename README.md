@@ -22,6 +22,18 @@ The app starts with an empty catalogue. Use the menu to add books and register m
 
 Borrowing a currently unavailable book automatically adds that member to its waitlist. Each book ISBN represents one lendable copy in this prototype.
 
+## Sample data and performance
+
+Choose **Generate random books and members** from the menu to add a random number of sample records. Enter a maximum count for each type (or press Enter for 100); the generated quantity is selected from 1 through that maximum. Sample ISBNs and member IDs use the `DEMO-` prefix.
+
+Run the add-operation benchmark separately:
+
+```bash
+python3 performance_test.py
+```
+
+It measures adding 10, 100, and 1,000 alternating book/member records using the normal add methods, including JSON persistence. Each size uses a temporary data file and does not change `data/library.json`.
+
 ## Tests
 
 ```bash

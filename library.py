@@ -1,9 +1,10 @@
-"""Core data structures and operations for the Newcastle College Library prototype."""
+"""The Core data structures and operations for the Newcastle College Library prototype."""
 
 from __future__ import annotations
 
 import json
 import os
+import random
 import tempfile
 from collections import Counter, defaultdict, deque
 from dataclasses import asdict, dataclass
@@ -131,6 +132,51 @@ class Library:
             raise ValueError("Fines cannot be negative.")
         self.members[member.member_id] = member
         self._save()
+
+    def generate_random_data(
+        self, max_books: int = 100, max_members: int = 100
+    ) -> tuple[int, int]:
+        if max_books < 1 or max_members < 1:
+            raise ValueError("Maximum book and member counts must be at least one.")
+
+        authors = ("A. Morgan", "J. Taylor", "R. Singh", "C. Bennett", "L. Parker")
+        genres = ("Adventure", "Fantasy", "Mystery", "Science Fiction", "History")
+        first_names = ("Alex", "Sam", "Taylor", "Jordan", "Casey", "Morgan")
+        last_names = ("Reader", "Parker", "Reed", "Hayes", "Brooks", "Patel")
+        book_count = random.randint(1, max_books)
+        member_count = random.randint(1, max_members)
+
+        next_book_number = 1
+        for _ in range(book_count):
+            while f"DEMO-{next_book_number:06d}" in self.books:
+                next_book_number += 1
+            number = next_book_number
+            self.add_book(
+                Book(
+                    title=f"{random.choice(('The Hidden', 'A Journey Through', 'Beyond the'))} "
+                    f"{random.choice(('Library', 'Stars', 'Forest', 'Clock'))} {number}",
+                    author=random.choice(authors),
+                    isbn=f"DEMO-{number:06d}",
+                    genre=random.choice(genres),
+                )
+            )
+            next_book_number += 1
+
+        next_member_number = 1
+        for _ in range(member_count):
+            while f"DEMO-{next_member_number:06d}" in self.members:
+                next_member_number += 1
+            number = next_member_number
+            self.add_member(
+                Member(
+                    member_id=f"DEMO-{number:06d}",
+                    name=f"{random.choice(first_names)} {random.choice(last_names)}",
+                    books_borrowed=[],
+                )
+            )
+            next_member_number += 1
+
+        return book_count, member_count
 
     def search_books(self, field: str, value: str | bool) -> list[Book]:
         if field not in self.SEARCHABLE_FIELDS:

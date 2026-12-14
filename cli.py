@@ -1,4 +1,4 @@
-"""Terminal interface for the Newcastle College Library prototype."""
+"""This is the Terminal interface for the Newcastle College Library prototype."""
 
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ def run(library: Library) -> None:
         "8": "View member details",
         "9": "View a book waitlist",
         "10": "Add a fine",
+        "11": "Generate random books and members",
         "0": "Save and exit",
     }
     while True:
@@ -95,6 +96,11 @@ def run(library: Library) -> None:
                 amount = float(input("Fine amount (£): ").strip())
                 library.add_fine(member_id, amount)
                 print("Fine added.")
+            elif choice == "11":
+                max_books = int(input("Maximum random books to add (default 100): ").strip() or "100")
+                max_members = int(input("Maximum random members to add (default 100): ").strip() or "100")
+                books_added, members_added = library.generate_random_data(max_books, max_members)
+                print(f"Added {books_added} random book(s) and {members_added} random member(s).")
             elif choice == "0":
                 print("Goodbye.")
                 return

@@ -56,6 +56,20 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.library.search_books("publisher", "Example Press")
 
+    def test_random_data_generation_adds_and_persists_requested_maximum(self) -> None:
+        book_count, member_count = self.library.generate_random_data(1, 1)
+
+        self.assertEqual((1, 1), (book_count, member_count))
+        self.assertIn("DEMO-000001", self.library.books)
+        self.assertIn("DEMO-000001", self.library.members)
+        restored = Library(self.data_file)
+        self.assertIn("DEMO-000001", restored.books)
+        self.assertIn("DEMO-000001", restored.members)
+
+    def test_random_data_generation_rejects_non_positive_maximum(self) -> None:
+        with self.assertRaises(ValueError):
+            self.library.generate_random_data(0, 1)
+
     def test_borrow_analytics_count_only_actual_loans(self) -> None:
         self.library.borrow_book("M001", "9780007525492")
         self.library.return_book("M001", "9780007525492")
