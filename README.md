@@ -1,6 +1,6 @@
 # Newcastle College Library Prototype
 
-A standard-library-only Python terminal app for managing a small library. Books and members are held in memory while the app runs and saved to `data/library.json` as JSON; no external database or third-party package is used.
+This is my command line interface based Python terminal app for managing the NCL Librarys system, the books and members are held in memory while the app runs and saved to `data/library.json` as JSON; no external database or third-party package is used.
 
 ## Run
 
@@ -11,6 +11,10 @@ python3 cli.py
 ```
 
 The app starts with an empty catalogue. Use the menu to add books and register members before searching or borrowing. Search is case-insensitive and exact-match for title, author, ISBN, genre, and availability (`yes`/`no`, `true`/`false`, or `available`/`unavailable`).
+
+## How to use the system
+
+There will be 13 options to choose from, each wioth their own functionalities as to what they do, simply entere the number and any details it asks from you, all data such as books and members are stored in the JSON file, I havce attached a video which demonstrates the system working fully and can also show you what each function does.
 
 ## Data structures and operations
 
@@ -24,9 +28,10 @@ Borrowing a currently unavailable book automatically adds that member to its wai
 
 ## Sample data and performance
 
-Choose **Generate random books and members** from the menu to add a random number of sample records. Enter a maximum count for each type (or press Enter for 100); the generated quantity is selected from 1 through that maximum. Sample ISBNs and member IDs use the `DEMO-` prefix.
+Choose **Generate random books and members** from the menu to add a random number of sample book/member records. 
+Enter a maximum count for each type (or press Enter for 100); the generated quantity is selected from 1 through that maximum. Sample ISBNs and member IDs use the `DEMO-` prefix.
 
-Menu options **Delete a book** and **Delete a member** remove records after confirmation. A book on loan or a member with borrowed books cannot be deleted; deleting a waitlisted member removes them from the waitlists.
+The menu options **Delete a book** and **Delete a member** remove records after confirmation. For a book on loan or a member with borrowed books they cannot be deleted; deleting a member in the waitlist removes them from the waitlist.
 
 Run the add-operation benchmark separately:
 
@@ -34,7 +39,7 @@ Run the add-operation benchmark separately:
 python3 performance_test.py
 ```
 
-It measures adding 10, 100, and 1,000 alternating book/member records using the normal add methods, including JSON persistence. Each size uses a temporary data file and does not change `data/library.json`.
+It measures by adding 10, 100, and 1,000 alternating book/member records using the normal add methods, including JSON persistence. Each size uses a temporary data file and does not change `data/library.json`.
 
 ## Tests
 
@@ -53,3 +58,5 @@ git push -u origin main
 ```
 
 After the first push, `git push` is sufficient.
+
+And thats it!
