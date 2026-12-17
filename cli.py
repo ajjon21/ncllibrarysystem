@@ -8,11 +8,13 @@ from library import Book, Library, Member
 
 
 def _show_book(book: Book) -> None:
+    """Print one book with its title, author, ISBN, genre, and availability."""
     availability = "Available" if book.available else "On loan"
     print(f"{book.title} | {book.author} | ISBN {book.isbn} | {book.genre} | {availability}")
 
 
 def _show_books(books: list[Book]) -> None:
+    """Print a list of books or a message when no matches are found."""
     if not books:
         print("No matching books found.")
         return
@@ -21,12 +23,14 @@ def _show_books(books: list[Book]) -> None:
 
 
 def _prompt_book(library: Library) -> str:
+    """Prompt for an ISBN and check whether the entered book exists."""
     isbn = input("ISBN: ").strip()
     library.get_availability(isbn)
     return isbn
 
 
 def run(library: Library) -> None:
+    """Run the terminal menu and handle library actions until exit."""
     actions = {
         "1": "Add a book",
         "2": "Register a member",
@@ -127,6 +131,7 @@ def run(library: Library) -> None:
 
 
 def main() -> None:
+    """Load the library data file and start the terminal interface."""
     data_file = Path(__file__).parent / "data" / "library.json"
     try:
         library = Library(data_file)

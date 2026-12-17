@@ -10,6 +10,7 @@ from library import Book, Library, Member
 
 
 def benchmark_additions(sizes: tuple[int, ...] = (10, 100, 1000)) -> list[tuple[int, float]]:
+    """Measure the time to add alternating book and member records at each size."""
     results = []
     for size in sizes:
         if size < 1:
@@ -41,6 +42,7 @@ def benchmark_additions(sizes: tuple[int, ...] = (10, 100, 1000)) -> list[tuple[
 
 
 def main() -> None:
+    """Print benchmark results for all configured dataset sizes."""
     print("Add-operation benchmark (book/member records; persistence included)")
     for size, elapsed in benchmark_additions():
         print(f"{size:>4} records: {elapsed:.3f} seconds")

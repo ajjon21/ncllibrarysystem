@@ -34,6 +34,7 @@ class Library:
     SEARCHABLE_FIELDS = ("title", "author", "isbn", "genre", "available")
 
     def __init__(self, data_file: str | Path = "data/library.json") -> None:
+        """Initialize library collections, search indexes, and load saved data."""
         self.data_file = Path(data_file)
         self.books: dict[str, Book] = {}
         self.members: dict[str, Member] = {}
@@ -46,10 +47,12 @@ class Library:
 
     @staticmethod
     def _normalise(value: str) -> str:
+        """Trim and case-fold text for consistent search and indexing."""
         return value.strip().casefold()
 
     @classmethod
     def _search_key(cls, field: str, value: str | bool) -> str | bool:
+        """Validate and convert a search value into its normalized index key."""
         if field == "available":
             if isinstance(value, bool):
                 return value
@@ -62,17 +65,20 @@ class Library:
         return cls._normalise(value)
 
     def _index_book(self, book: Book) -> None:
+        """Add a book's values to every relevant search index."""
         for field in self.SEARCHABLE_FIELDS:
             value = getattr(book, field)
             key = self._normalise(value) if isinstance(value, str) else value
             self._indexes[field][key].add(book.isbn)
 
     def _rebuild_indexes(self) -> None:
+        """Clear and rebuild all search indexes from the current book collection."""
         self._indexes = {field: defaultdict(set) for field in self.SEARCHABLE_FIELDS}
         for book in self.books.values():
             self._index_book(book)
 
     def _load(self) -> None:
+        """Read and restore library records from the JSON data file."""
         if not self.data_file.exists():
             return
         try:
@@ -91,6 +97,7 @@ class Library:
             raise ValueError(f"Could not load library data from {self.data_file}: {error}") from error
 
     def _save(self) -> None:
+        """Write the complete library state to JSON atomically."""
         data = {
             "books": [asdict(book) for book in self.books.values()],
             "members": [asdict(member) for member in self.members.values()],
@@ -115,6 +122,7 @@ class Library:
             raise
 
     def add_book(self, book: Book) -> None:
+        """Validate, add, index, and persist a book."""
         if not all((book.title.strip(), book.author.strip(), book.isbn.strip(), book.genre.strip())):
             raise ValueError("Title, author, ISBN, and genre are required.")
         if book.isbn in self.books:
@@ -124,6 +132,7 @@ class Library:
         self._save()
 
     def add_member(self, member: Member) -> None:
+        """Validate, add, and persist a library member."""
         if not member.member_id.strip() or not member.name.strip():
             raise ValueError("Member ID and name are required.")
         if member.member_id in self.members:
@@ -134,6 +143,7 @@ class Library:
         self._save()
 
     def delete_book(self, isbn: str) -> None:
+        """Delete an available book and remove its waitlist and analytics."""
         book = self._get_book(isbn)
         if not book.available:
             raise ValueError(f"Cannot delete book {isbn} while it is borrowed.")
@@ -144,6 +154,7 @@ class Library:
         self._save()
 
     def delete_member(self, member_id: str) -> None:
+        """Delete a member with no loans and remove them from waitlists."""
         member = self._get_member(member_id)
         if member.books_borrowed:
             raise ValueError(f"Cannot delete member {member_id} while they have borrowed books.")
@@ -159,6 +170,7 @@ class Library:
     def generate_random_data(
         self, max_books: int = 100, max_members: int = 100
     ) -> tuple[int, int]:
+        """Generate random demonstration books and members within the limits."""
         if max_books < 1 or max_members < 1:
             raise ValueError("Maximum book and member counts must be at least one.")
 
@@ -202,6 +214,7 @@ class Library:
         return book_count, member_count
 
     def search_books(self, field: str, value: str | bool) -> list[Book]:
+        """Return books matching a normalized value for a searchable field."""
         if field not in self.SEARCHABLE_FIELDS:
             raise ValueError(f"Search field must be one of: {', '.join(self.SEARCHABLE_FIELDS)}.")
         key = self._search_key(field, value)
@@ -209,12 +222,14 @@ class Library:
         return sorted((self.books[isbn] for isbn in isbns), key=lambda book: (book.title.casefold(), book.isbn))
 
     def get_availability(self, isbn: str) -> bool:
+        """Return whether a book is available or raise if it is unknown."""
         try:
             return self.books[isbn].available
         except KeyError as error:
             raise ValueError(f"No book with ISBN {isbn} exists.") from error
 
     def borrow_book(self, member_id: str, isbn: str) -> str:
+        """Loan an available book or add the member to its waitlist."""
         member = self._get_member(member_id)
         book = self._get_book(isbn)
         if isbn in member.books_borrowed:
@@ -234,6 +249,7 @@ class Library:
         return f"{member.name} borrowed {book.title}."
 
     def return_book(self, member_id: str, isbn: str) -> str:
+        """Process a return and automatically assign the book to the next waiter."""
         member = self._get_member(member_id)
         book = self._get_book(isbn)
         if isbn not in member.books_borrowed:
@@ -256,6 +272,7 @@ class Library:
         return f"{member.name} returned {book.title}; it is now available."
 
     def add_fine(self, member_id: str, amount: float) -> None:
+        """Add a positive fine to a member and persist the updated balance."""
         member = self._get_member(member_id)
         if amount <= 0:
             raise ValueError("Fine amount must be greater than zero.")
@@ -263,6 +280,7 @@ class Library:
         self._save()
 
     def most_borrowed(self, limit: int = 10) -> list[tuple[Book, int]]:
+        """Return the most-borrowed books, ordered by count and title."""
         if limit < 1:
             raise ValueError("Limit must be at least one.")
         ranked = sorted(
@@ -272,19 +290,23 @@ class Library:
         return [(self.books[isbn], count) for isbn, count in ranked[:limit] if isbn in self.books]
 
     def member_details(self, member_id: str) -> Member:
+        """Return the details for a member ID."""
         return self._get_member(member_id)
 
     def waitlist_for(self, isbn: str) -> list[Member]:
+        """Return the ordered list of members waiting for a book."""
         self._get_book(isbn)
         return [self.members[member_id] for member_id in self.waitlists[isbn] if member_id in self.members]
 
     def _get_book(self, isbn: str) -> Book:
+        """Look up a book by ISBN or raise a descriptive error."""
         try:
             return self.books[isbn]
         except KeyError as error:
             raise ValueError(f"No book with ISBN {isbn} exists.") from error
 
     def _get_member(self, member_id: str) -> Member:
+        """Look up a member by ID or raise a descriptive error."""
         try:
             return self.members[member_id]
         except KeyError as error:
