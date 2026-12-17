@@ -26,6 +26,8 @@ Borrowing a currently unavailable book automatically adds that member to its wai
 
 Choose **Generate random books and members** from the menu to add a random number of sample records. Enter a maximum count for each type (or press Enter for 100); the generated quantity is selected from 1 through that maximum. Sample ISBNs and member IDs use the `DEMO-` prefix.
 
+Menu options **Delete a book** and **Delete a member** remove records after confirmation. A book on loan or a member with borrowed books cannot be deleted; deleting a waitlisted member removes them from the waitlists.
+
 Run the add-operation benchmark separately:
 
 ```bash

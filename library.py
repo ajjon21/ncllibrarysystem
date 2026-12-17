@@ -133,6 +133,29 @@ class Library:
         self.members[member.member_id] = member
         self._save()
 
+    def delete_book(self, isbn: str) -> None:
+        book = self._get_book(isbn)
+        if not book.available:
+            raise ValueError(f"Cannot delete book {isbn} while it is borrowed.")
+        del self.books[isbn]
+        self.waitlists.pop(isbn, None)
+        self.borrow_counts.pop(isbn, None)
+        self._rebuild_indexes()
+        self._save()
+
+    def delete_member(self, member_id: str) -> None:
+        member = self._get_member(member_id)
+        if member.books_borrowed:
+            raise ValueError(f"Cannot delete member {member_id} while they have borrowed books.")
+        del self.members[member_id]
+        for isbn, queue in list(self.waitlists.items()):
+            remaining = deque(waiting_id for waiting_id in queue if waiting_id != member_id)
+            if remaining:
+                self.waitlists[isbn] = remaining
+            else:
+                del self.waitlists[isbn]
+        self._save()
+
     def generate_random_data(
         self, max_books: int = 100, max_members: int = 100
     ) -> tuple[int, int]:

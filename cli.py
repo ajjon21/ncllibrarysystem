@@ -39,6 +39,8 @@ def run(library: Library) -> None:
         "9": "View a book waitlist",
         "10": "Add a fine",
         "11": "Generate random books and members",
+        "12": "Delete a book",
+        "13": "Delete a member",
         "0": "Save and exit",
     }
     while True:
@@ -101,6 +103,20 @@ def run(library: Library) -> None:
                 max_members = int(input("Maximum random members to add (default 100): ").strip() or "100")
                 books_added, members_added = library.generate_random_data(max_books, max_members)
                 print(f"Added {books_added} random book(s) and {members_added} random member(s).")
+            elif choice == "12":
+                isbn = input("ISBN of the book to delete: ").strip()
+                if input(f"Delete book {isbn}? (y/N): ").strip().casefold() == "y":
+                    library.delete_book(isbn)
+                    print("Book deleted.")
+                else:
+                    print("Deletion cancelled.")
+            elif choice == "13":
+                member_id = input("ID of the member to delete: ").strip()
+                if input(f"Delete member {member_id}? (y/N): ").strip().casefold() == "y":
+                    library.delete_member(member_id)
+                    print("Member deleted.")
+                else:
+                    print("Deletion cancelled.")
             elif choice == "0":
                 print("Goodbye.")
                 return

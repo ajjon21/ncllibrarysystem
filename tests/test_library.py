@@ -70,6 +70,43 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.library.generate_random_data(0, 1)
 
+    def test_delete_book_removes_search_and_borrow_analytics_records(self) -> None:
+        isbn = "9780007525492"
+        self.library.borrow_book("M001", isbn)
+        self.library.return_book("M001", isbn)
+
+        self.library.delete_book(isbn)
+
+        self.assertNotIn(isbn, self.library.books)
+        self.assertEqual([], self.library.search_books("isbn", isbn))
+        self.assertEqual([], self.library.most_borrowed())
+        self.assertNotIn(isbn, Library(self.data_file).books)
+
+    def test_delete_book_rejects_a_book_that_is_on_loan(self) -> None:
+        isbn = "9780007525492"
+        self.library.borrow_book("M001", isbn)
+
+        with self.assertRaises(ValueError):
+            self.library.delete_book(isbn)
+
+        self.assertIn(isbn, self.library.books)
+
+    def test_delete_member_rejects_borrowers_and_cleans_waitlists(self) -> None:
+        isbn = "9780007525492"
+        self.library.borrow_book("M001", isbn)
+        self.library.borrow_book("M002", isbn)
+
+        with self.assertRaises(ValueError):
+            self.library.delete_member("M001")
+
+        self.library.delete_member("M002")
+
+        self.assertNotIn("M002", self.library.members)
+        self.assertEqual([], self.library.waitlist_for(isbn))
+        restored = Library(self.data_file)
+        self.assertNotIn("M002", restored.members)
+        self.assertEqual([], restored.waitlist_for(isbn))
+
     def test_borrow_analytics_count_only_actual_loans(self) -> None:
         self.library.borrow_book("M001", "9780007525492")
         self.library.return_book("M001", "9780007525492")
